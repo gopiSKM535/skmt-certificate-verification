@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>SKMT CERTIFY PRO</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #eef2f7;
+    font-family: Arial, sans-serif;
+    color: #172b4d;
+}
+
+.container {
+    max-width: 700px;
+    margin: 25px auto;
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 25px #0002;
+}
+
+header {
+    background: #102747;
+    color: white;
+    text-align: center;
+    padding: 30px 15px;
+}
+
+h1 { font-size: 24px; }
+h2 { font-size: 20px; }
+
+.content {
+    padding: 25px;
+}
+
+#status {
+    text-align: center;
+    padding: 20px 10px;
+    font-weight: bold;
+    font-size: 21px;
+}
+
+.success { color: #16803d; }
+.error { color: #c62828; }
+.neutral { color: #946200; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    overflow-wrap: anywhere;
+}
+
+td {
+    padding: 14px 8px;
+    border-bottom: 1px solid #ddd;
+    font-size: 15px;
+}
+
+td:first-child {
+    width: 42%;
+    font-weight: bold;
+    color: #526175;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    background: #102747;
+    color: white;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>SKMT ELECTRONICS PRIVATE LIMITED</h1>
+    <h2>SKMT CERTIFY PRO</h2>
+    <p>Online Certificate Verification System</p>
+</header>
+
+<div class="content">
+    <div id="status">
+        Verifying Certificate...
+    </div>
+
+    <table id="details"></table>
+</div>
+
+<footer>
+    Digitally Managed by SKMT CERTIFY PRO
+    <p>
+    &copy; 2026 SKMT Electronics Private Limited
+    </p>
+</footer>
+
+</div>
+
+<script>
+
+const SUPABASE_URL =
+"https://otadvadadcwxipmgxdqn.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_iIe60AnHmoy5vvv2TNM3Zw_ZbDFAa4J";
+
+const params =
+new URLSearchParams(window.location.search);
+
+const certificateId = params.get("id");
+
+const statusBox =
+document.getElementById("status");
+
+const details =
+document.getElementById("details");
+
+function showStatus(message, type) {
+    statusBox.textContent = message;
+    statusBox.className = type;
+}
+
+function addRow(label, value) {
+    const row = details.insertRow();
+
+    row.insertCell().textContent = label;
+
+    row.insertCell().textContent =
+        value ?? "-";
+}
+
+async function verifyCertificate() {
+
+    if (!certificateId) {
+        showStatus(
+            "Please Scan a Valid Certificate QR Code",
+            "error"
+        );
+        return;
+    }
+
+    const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (!uuidPattern.test(certificateId)) {
+        showStatus(
+            "Invalid Certificate ID",
+            "error"
+        );
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            SUPABASE_URL +
+            "/rest/v1/rpc/verify_certificate",
+            {
+                method: "POST",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Content-Type":
+                        "application/json"
+                },
+                body: JSON.stringify({
+                    p_id: certificateId
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("API request failed");
+        }
+
+        const data = await response.json();
+
+        if (!data || !data.found) {
+            showStatus(
+                "Certificate Not Found",
+                "error"
+            );
+            return;
+        }
+
+        const certificateStatus =
+            String(data.status ?? "")
+            .trim().toLowerCase();
+
+        if (certificateStatus === "valid") {
+            showStatus(
+                "CERTIFICATE VERIFIED",
+                "success"
+            );
+        } else {
+            showStatus(
+                "Certificate Record Found - " +
+                (data.status || "Status Unconfirmed"),
+                "neutral"
+            );
+        }
+
+        addRow(
+            "Certificate Number",
+            data.certificate_no
+        );
+
+        addRow(
+            "Student Name",
+            data.student_name
+        );
+
+        addRow(
+            "College Name",
+            data.college_name
+        );
+
+        addRow(
+            "Department",
+            data.department
+        );
+
+        addRow(
+            "Course Name",
+            data.course_name
+        );
+
+        addRow(
+            "Duration",
+            data.duration
+        );
+
+        addRow(
+            "Start Date",
+            data.start_date
+        );
+
+        addRow(
+            "End Date",
+            data.end_date
+        );
+
+        addRow(
+            "Issued By",
+            data.company_name
+        );
+
+        addRow(
+            "Certificate Status",
+            data.status
+        );
+
+    } catch (error) {
+
+        showStatus(
+            "Verification Service Unavailable. Please Try Again.",
+            "error"
+        );
+
+    }
+}
+
+verifyCertificate();
+
+</script>
+
+</body>
+</html>
